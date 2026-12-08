@@ -175,7 +175,7 @@ function buildCommand(c) {
   if (c.cacheTypeK !== 'f16') p.push('--cache-type-k', c.cacheTypeK);
   if (c.cacheTypeV !== 'f16') p.push('--cache-type-v', c.cacheTypeV);
   if (c.cacheReuse > 0) p.push('--cache-reuse', String(c.cacheReuse));
-  if (c.kvOffload) p.push('--kv-offload');
+  if (c.kvOffload) { p.push('--kv-offload'); } else { p.push('--no-kv-offload'); }
   if (c.kvUnified) p.push('--kv-unified');
   if (c.swaFull) p.push('--swa-full');
   p.push('--temp', String(c.temp), '--top-k', String(c.topK), '--top-p', String(c.topP), '--min-p', String(c.minP));
