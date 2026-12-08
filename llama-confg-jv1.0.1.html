@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>llama.confg jv1.0.1 — llama-server.exe settings</title>
+<style>
+  :root { --bg:#d8d5c9; --surface:#f5f4ef; --surface2:#ecebe6; --text:#1a1e2e; --dim:#5c5a50; --border:#b8b5a8; --border-dark:#8a877a; --accent:#2563a8; --amber:#d97706; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17181c; --surface:#23242a; --surface2:#1d1e24; --text:#ecebe4; --dim:#a3a094; --border:#45443e; --border-dark:#5b5a52; --accent:#5b9bd5; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, sans-serif; }
+  main { max-width: 48rem; margin: 0 auto; padding: 12px 8px 32px; }
+  .win { background:var(--surface); border:1px solid var(--border-dark); border-radius:6px; overflow:hidden; box-shadow:2px 2px 10px rgba(0,0,0,.25); }
+  .titlebar { background:var(--accent); color:#fff; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .titlebar b { font-size:14px; letter-spacing:.02em; }
+  .langsw { display:inline-flex; border:1px solid rgba(255,255,255,.6); border-radius:3px; overflow:hidden; }
+  .langsw button { border:0; padding:4px 8px; font-size:12px; font-weight:bold; cursor:pointer; background:rgba(255,255,255,.12); color:#fff; }
+  .langsw button.on { background:#fff; color:var(--accent); }
+  .tabs { display:flex; flex-wrap:wrap; background:var(--surface2); border-bottom:2px solid var(--border-dark); padding:6px 4px 0; }
+  .tabs button { border:1px solid var(--border); border-bottom:0; border-radius:4px 4px 0 0; background:var(--surface2); color:var(--dim); padding:8px 10px; font-size:13px; cursor:pointer; min-height:40px; }
+  .tabs button.on { background:var(--surface); color:var(--text); font-weight:bold; }
+  .body { padding: 4px 16px 8px; }
+  section { border-bottom:1px solid var(--border); padding:14px 0; }
+  section:last-child { border-bottom:0; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .field { margin-bottom:14px; }
+  .field label.lbl { font-size:14px; font-weight:500; }
+  .flag { font-family:monospace; font-size:12px; color:var(--dim); }
+  .slider-row { display:flex; align-items:center; gap:10px; margin-top:4px; }
+  .slider-row input[type=range] { flex:1; min-width:0; accent-color:var(--accent); min-height:36px; }
+  .slider-row input[type=number] { width:88px; text-align:right; font-family:monospace; padding:4px 6px; border:1px solid var(--border-dark); border-radius:3px; }
+  .cur { text-align:right; font-size:12px; color:var(--dim); margin-top:2px; }
+  .cur b { font-family:monospace; color:var(--text); }
+  input[type=text], select { border:1px solid var(--border-dark); border-radius:3px; padding:6px 8px; font-size:14px; background:#fff; color:#000; }
+  @media (prefers-color-scheme: dark) { input[type=text], select, .slider-row input[type=number] { background:#111; color:#fff; } }
+  input[type=text] { width:100%; margin-top:4px; font-family:monospace; }
+  select { min-width: 11rem; margin-left: 10px; }
+  .check { display:flex; align-items:center; gap:8px; font-size:14px; min-height:36px; cursor:pointer; }
+  .check input { width:20px; height:20px; }
+  .btn { border:1px solid var(--border-dark); background:var(--surface2); border-radius:3px; padding:6px 12px; font-size:14px; cursor:pointer; box-shadow: inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(0,0,0,.12); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:bold; }
+  .btn:disabled { opacity:.4; }
+  .btnrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--border); background:var(--surface2); padding:12px; }
+  .btnrow .sp { flex:1; }
+  pre.cmd { background:#10131c; color:#b7f0ad; border:1px solid var(--border-dark); border-radius:4px; padding:12px; font-size:13px; white-space:pre-wrap; word-break:break-all; max-height:220px; overflow:auto; }
+  .note { font-size:12px; color:var(--dim); line-height:1.6; }
+  .status { font-size:12px; padding:8px 12px; border-top:1px solid var(--border); }
+  .dirty { color:var(--amber); font-weight:bold; }
+  .box { border:1px solid var(--border); background:var(--surface2); border-radius:4px; padding:8px 12px; font-size:12px; line-height:1.6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="win">
+    <div class="titlebar">
+      <b id="title"></b>
+      <span class="langsw">
+        <button type="button" id="lang-ja">日本語</button>
+        <button type="button" id="lang-en">English</button>
+      </span>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="body" id="body"></div>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btn-reset"></button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="btn-save"></button>
+      <button type="button" class="btn primary" id="btn-apply"></button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <p class="note" id="footnote"></p>
+</main>
+<script>
+var DEFAULT_LANG = 'ja';
+var VERSION_LABEL = 'jv1.0.1';
+var DEFAULTS = {"modelPath":"C:\\models\\model.gguf","alias":"","host":"127.0.0.1","port":8080,"temp":0.8,"topK":40,"topP":0.95,"minP":0.05,"repeatPenalty":1.1,"repeatLastN":64,"seed":-1,"nPredict":-1,"parallel":1,"threads":8,"threadsBatch":8,"batchSize":2048,"ubatchSize":512,"contBatching":true,"gpuLayers":0,"gpuModel":"none","device":"none","splitMode":"layer","mainGpu":0,"tensorSplit":"","flashAttn":"auto","offloadKqv":true,"mlock":false,"useMmap":true,"numa":"none","ctxSize":8192,"cacheTypeK":"f16","cacheTypeV":"f16","cacheReuse":256,"kvOffload":false,"kvUnified":false,"jinja":false,"swaFull":false,"specType":"none","specDraftNMax":2,"specDraftNMin":0,"specDraftPMin":0.75,"draftModelPath":"","loraPath":"","loraScale":1};
+var CATALOG = [{"id":"rtx5090","name":"GeForce RTX 5090","vramGb":32,"vendor":"nvidia"},{"id":"rtx5080","name":"GeForce RTX 5080","vramGb":16,"vendor":"nvidia"},{"id":"rtx5070ti","name":"GeForce RTX 5070 Ti","vramGb":16,"vendor":"nvidia"},{"id":"rtx5070","name":"GeForce RTX 5070","vramGb":12,"vendor":"nvidia"},{"id":"rtx5060ti16","name":"GeForce RTX 5060 Ti 16GB","vramGb":16,"vendor":"nvidia"},{"id":"rtx5060ti8","name":"GeForce RTX 5060 Ti 8GB","vramGb":8,"vendor":"nvidia"},{"id":"rtx5060","name":"GeForce RTX 5060","vramGb":8,"vendor":"nvidia"},{"id":"rtx4090","name":"GeForce RTX 4090","vramGb":24,"vendor":"nvidia"},{"id":"rtx4080s","name":"GeForce RTX 4080 SUPER","vramGb":16,"vendor":"nvidia"},{"id":"rtx4080","name":"GeForce RTX 4080","vramGb":16,"vendor":"nvidia"},{"id":"rtx4070tis","name":"GeForce RTX 4070 Ti SUPER","vramGb":16,"vendor":"nvidia"},{"id":"rtx4070ti","name":"GeForce RTX 4070 Ti","vramGb":12,"vendor":"nvidia"},{"id":"rtx4070s","name":"GeForce RTX 4070 SUPER","vramGb":12,"vendor":"nvidia"},{"id":"rtx4070","name":"GeForce RTX 4070","vramGb":12,"vendor":"nvidia"},{"id":"rtx4060ti16","name":"GeForce RTX 4060 Ti 16GB","vramGb":16,"vendor":"nvidia"},{"id":"rtx4060ti8","name":"GeForce RTX 4060 Ti 8GB","vramGb":8,"vendor":"nvidia"},{"id":"rtx4060","name":"GeForce RTX 4060","vramGb":8,"vendor":"nvidia"},{"id":"rtx3090ti","name":"GeForce RTX 3090 Ti","vramGb":24,"vendor":"nvidia"},{"id":"rtx3090","name":"GeForce RTX 3090","vramGb":24,"vendor":"nvidia"},{"id":"rtx3080ti","name":"GeForce RTX 3080 Ti","vramGb":12,"vendor":"nvidia"},{"id":"rtx3080-12","name":"GeForce RTX 3080 12GB","vramGb":12,"vendor":"nvidia"},{"id":"rtx3080-10","name":"GeForce RTX 3080 10GB","vramGb":10,"vendor":"nvidia"},{"id":"rtx3070ti","name":"GeForce RTX 3070 Ti","vramGb":8,"vendor":"nvidia"},{"id":"rtx3070","name":"GeForce RTX 3070","vramGb":8,"vendor":"nvidia"},{"id":"rtx3060ti","name":"GeForce RTX 3060 Ti","vramGb":8,"vendor":"nvidia"},{"id":"rtx3060-12","name":"GeForce RTX 3060 12GB","vramGb":12,"vendor":"nvidia"},{"id":"rtx3060-8","name":"GeForce RTX 3060 8GB","vramGb":8,"vendor":"nvidia"},{"id":"rtx2080ti","name":"GeForce RTX 2080 Ti","vramGb":11,"vendor":"nvidia"},{"id":"rtx2080s","name":"GeForce RTX 2080 SUPER","vramGb":8,"vendor":"nvidia"},{"id":"rtx2080","name":"GeForce RTX 2080","vramGb":8,"vendor":"nvidia"},{"id":"rtx2070s","name":"GeForce RTX 2070 SUPER","vramGb":8,"vendor":"nvidia"},{"id":"rtx2070","name":"GeForce RTX 2070","vramGb":8,"vendor":"nvidia"},{"id":"rtx2060s","name":"GeForce RTX 2060 SUPER","vramGb":8,"vendor":"nvidia"},{"id":"rtx2060-12","name":"GeForce RTX 2060 12GB","vramGb":12,"vendor":"nvidia"},{"id":"rtx2060-6","name":"GeForce RTX 2060 6GB","vramGb":6,"vendor":"nvidia"},{"id":"gtx1660ti","name":"GeForce GTX 1660 Ti","vramGb":6,"vendor":"nvidia"},{"id":"gtx1660s","name":"GeForce GTX 1660 SUPER","vramGb":6,"vendor":"nvidia"},{"id":"gtx1660","name":"GeForce GTX 1660","vramGb":6,"vendor":"nvidia"},{"id":"gtx1650s","name":"GeForce GTX 1650 SUPER","vramGb":4,"vendor":"nvidia"},{"id":"gtx1650","name":"GeForce GTX 1650","vramGb":4,"vendor":"nvidia"},{"id":"gtx1080ti","name":"GeForce GTX 1080 Ti","vramGb":11,"vendor":"nvidia"},{"id":"gtx1080","name":"GeForce GTX 1080","vramGb":8,"vendor":"nvidia"},{"id":"gtx1070ti","name":"GeForce GTX 1070 Ti","vramGb":8,"vendor":"nvidia"},{"id":"gtx1070","name":"GeForce GTX 1070","vramGb":8,"vendor":"nvidia"},{"id":"gtx1060-6","name":"GeForce GTX 1060 6GB","vramGb":6,"vendor":"nvidia"},{"id":"gtx1060-3","name":"GeForce GTX 1060 3GB","vramGb":3,"vendor":"nvidia"},{"id":"arc-pro-b70","name":"Intel Arc Pro B70","vramGb":32,"vendor":"intel"},{"id":"arc-pro-b60","name":"Intel Arc Pro B60","vramGb":24,"vendor":"intel"},{"id":"arc-pro-b50","name":"Intel Arc Pro B50","vramGb":16,"vendor":"intel"},{"id":"arc-b580","name":"Intel Arc B580","vramGb":12,"vendor":"intel"},{"id":"arc-b570","name":"Intel Arc B570","vramGb":10,"vendor":"intel"},{"id":"arc-a770","name":"Intel Arc A770","vramGb":16,"vendor":"intel"},{"id":"arc-a750","name":"Intel Arc A750","vramGb":8,"vendor":"intel"},{"id":"arc-a580","name":"Intel Arc A580","vramGb":8,"vendor":"intel"},{"id":"arc-a380","name":"Intel Arc A380","vramGb":6,"vendor":"intel"},{"id":"arc-pro-a60","name":"Intel Arc Pro A60","vramGb":12,"vendor":"intel"},{"id":"arc-pro-a50","name":"Intel Arc Pro A50","vramGb":6,"vendor":"intel"},{"id":"radeon-ai-pro-r9700","name":"Radeon AI PRO R9700","vramGb":32,"vendor":"amd"},{"id":"radeon-ai-pro-r9700s","name":"Radeon AI PRO R9700S","vramGb":32,"vendor":"amd"},{"id":"rx9070xt","name":"Radeon RX 9070 XT","vramGb":16,"vendor":"amd"},{"id":"rx9070","name":"Radeon RX 9070","vramGb":16,"vendor":"amd"},{"id":"rx9060xt16","name":"Radeon RX 9060 XT 16GB","vramGb":16,"vendor":"amd"},{"id":"rx9060xt8","name":"Radeon RX 9060 XT 8GB","vramGb":8,"vendor":"amd"},{"id":"rx7900xtx","name":"Radeon RX 7900 XTX","vramGb":24,"vendor":"amd"},{"id":"rx7900xt","name":"Radeon RX 7900 XT","vramGb":20,"vendor":"amd"},{"id":"rx7800xt","name":"Radeon RX 7800 XT","vramGb":16,"vendor":"amd"},{"id":"rx7700xt","name":"Radeon RX 7700 XT","vramGb":12,"vendor":"amd"},{"id":"rx7600","name":"Radeon RX 7600","vramGb":8,"vendor":"amd"},{"id":"rx6900xt","name":"Radeon RX 6900 XT","vramGb":16,"vendor":"amd"},{"id":"rx6800xt","name":"Radeon RX 6800 XT","vramGb":16,"vendor":"amd"},{"id":"rx6800","name":"Radeon RX 6800","vramGb":16,"vendor":"amd"},{"id":"rx6700xt","name":"Radeon RX 6700 XT","vramGb":12,"vendor":"amd"},{"id":"rx6600xt","name":"Radeon RX 6600 XT","vramGb":8,"vendor":"amd"},{"id":"rx6600","name":"Radeon RX 6600","vramGb":8,"vendor":"amd"}];
+var START_CFG = {"modelPath":"C:\\models\\model.gguf","alias":"","host":"127.0.0.1","port":8080,"temp":0.8,"topK":40,"topP":0.95,"minP":0.05,"repeatPenalty":1.1,"repeatLastN":64,"seed":-1,"nPredict":-1,"parallel":1,"threads":8,"threadsBatch":8,"batchSize":2048,"ubatchSize":512,"contBatching":true,"gpuLayers":0,"gpuModel":"none","device":"none","splitMode":"layer","mainGpu":0,"tensorSplit":"","flashAttn":"auto","offloadKqv":true,"mlock":false,"useMmap":true,"numa":"none","ctxSize":8192,"cacheTypeK":"f16","cacheTypeV":"f16","cacheReuse":256,"kvOffload":false,"kvUnified":false,"jinja":false,"swaFull":false,"specType":"none","specDraftNMax":2,"specDraftNMin":0,"specDraftPMin":0.75,"draftModelPath":"","loraPath":"","loraScale":1};
+var CFG_KEY = 'llama-confg-standalone-config-v1';
+var LANG_KEY = 'llama-confg-lang';
+var lang = DEFAULT_LANG;
+try { var savedLang = localStorage.getItem(LANG_KEY); if (savedLang === 'ja' || savedLang === 'en') lang = savedLang; } catch (e) {}
+var cfg = START_CFG;
+try { var savedCfg = localStorage.getItem(CFG_KEY); if (savedCfg) cfg = Object.assign({}, DEFAULTS, JSON.parse(savedCfg)); } catch (e) {}
+var savedJson = JSON.stringify(cfg);
+var tab = 'general';
+var recommendSummary = [];
+
+function L(ja, en) { return lang === 'en' ? en : ja; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+var TABS = [
+  { id:'general', ja:'全般', en:'General' },
+  { id:'sampling', ja:'サンプリング', en:'Sampling' },
+  { id:'parallel', ja:'並列・性能', en:'Parallel' },
+  { id:'kv', ja:'KVキャッシュ', en:'KV Cache' },
+  { id:'gpu', ja:'GPU', en:'GPU' },
+  { id:'spec', ja:'高速化', en:'Speed' },
+  { id:'launch', ja:'起動コマンド', en:'Launch' }
+];
+var CACHE_TYPES = ['f32','f16','bf16','q8_0','q4_0','q4_1','iq4_nl','q5_0','q5_1'];
+function cacheOpts() { return CACHE_TYPES.map(function(t){ return { v:t, ja:t, en:t }; }); }
+var FIELDS = [
+  { t:'general', sec:['モデル','Model'], k:'modelPath', ty:'text', f:'-m', ja:'モデルファイル', en:'Model file' },
+  { t:'general', sec:['モデル','Model'], k:'alias', ty:'text', f:'--alias', ja:'エイリアス', en:'Alias' },
+  { t:'general', sec:['サーバー','Server'], k:'host', ty:'text', f:'--host', ja:'ホスト', en:'Host' },
+  { t:'general', sec:['サーバー','Server'], k:'port', ty:'range', f:'--port', ja:'ポート', en:'Port', min:1024, max:65535, step:1 },
+  { t:'general', sec:['サーバー','Server'], k:'jinja', ty:'check', f:'--jinja', ja:'Jinja テンプレートを使う', en:'Use the Jinja template' },
+  { t:'sampling', sec:['サンプリング','Sampling'], k:'temp', ty:'range', f:'--temp', ja:'Temperature', en:'Temperature', min:0, max:2, step:0.05 },
+  { t:'sampling', sec:['サンプリング','Sampling'], k:'topK', ty:'range', f:'--top-k', ja:'Top-K', en:'Top-K', min:0, max:200, step:1 },
+  { t:'sampling', sec:['サンプリング','Sampling'], k:'topP', ty:'range', f:'--top-p', ja:'Top-P', en:'Top-P', min:0, max:1, step:0.01 },
+  { t:'sampling', sec:['サンプリング','Sampling'], k:'minP', ty:'range', f:'--min-p', ja:'Min-P', en:'Min-P', min:0, max:1, step:0.01 },
+  { t:'sampling', sec:['繰り返しと生成長','Repetition and length'], k:'repeatPenalty', ty:'range', f:'--repeat-penalty', ja:'Repeat Penalty', en:'Repeat Penalty', min:0.5, max:2, step:0.01 },
+  { t:'sampling', sec:['繰り返しと生成長','Repetition and length'], k:'repeatLastN', ty:'range', f:'--repeat-last-n', ja:'Repeat Last N', en:'Repeat Last N', min:0, max:4096, step:1 },
+  { t:'sampling', sec:['繰り返しと生成長','Repetition and length'], k:'nPredict', ty:'range', f:'--n-predict', ja:'生成トークン上限', en:'Max generated tokens', min:-1, max:8192, step:1 },
+  { t:'sampling', sec:['繰り返しと生成長','Repetition and length'], k:'seed', ty:'range', f:'--seed', ja:'シード', en:'Seed', min:-1, max:999999, step:1 },
+  { t:'parallel', sec:['並列化','Parallelism'], k:'parallel', ty:'range', f:'--parallel / -np', ja:'並列数（同時リクエスト数）', en:'Parallel sequences', min:1, max:16, step:1 },
+  { t:'parallel', sec:['並列化','Parallelism'], k:'contBatching', ty:'check', f:'--cont-batching', ja:'連続バッチングを使う', en:'Use continuous batching' },
+  { t:'parallel', sec:['スレッドとバッチ','Threads and batching'], k:'threads', ty:'range', f:'--threads / -t', ja:'スレッド数', en:'Threads', min:1, max:64, step:1 },
+  { t:'parallel', sec:['スレッドとバッチ','Threads and batching'], k:'threadsBatch', ty:'range', f:'--threads-batch', ja:'バッチ用スレッド数', en:'Batch threads', min:1, max:64, step:1 },
+  { t:'parallel', sec:['スレッドとバッチ','Threads and batching'], k:'batchSize', ty:'range', f:'--batch-size / -b', ja:'バッチサイズ', en:'Batch size', min:32, max:8192, step:32 },
+  { t:'parallel', sec:['スレッドとバッチ','Threads and batching'], k:'ubatchSize', ty:'range', f:'--ubatch-size / -ub', ja:'物理バッチサイズ', en:'Physical batch size', min:32, max:4096, step:32 },
+  { t:'parallel', sec:['メモリ','Memory'], k:'mlock', ty:'check', f:'--mlock', ja:'モデルをメモリに固定（mlock）', en:'Lock the model in memory (mlock)' },
+  { t:'parallel', sec:['メモリ','Memory'], k:'useMmap', ty:'check', f:'--mmap / --no-mmap', ja:'mmap を使う', en:'Use mmap' },
+  { t:'parallel', sec:['メモリ','Memory'], k:'numa', ty:'select', f:'--numa', ja:'NUMA', en:'NUMA', opts:[{v:'none',ja:'使わない',en:"Don't use"},{v:'distribute',ja:'distribute',en:'distribute'},{v:'isolate',ja:'isolate',en:'isolate'},{v:'numactl',ja:'numactl',en:'numactl'}] },
+  { t:'kv', sec:['文脈長とキャッシュサイズ','Context and cache size'], k:'ctxSize', ty:'range', f:'--ctx-size / -c', ja:'コンテキスト長', en:'Context size', min:2048, max:262144, step:1024 },
+  { t:'kv', sec:['キャッシュの量子化タイプ','Cache quantization types'], k:'cacheTypeK', ty:'select', f:'--cache-type-k', ja:'K キャッシュ', en:'K cache', opts:cacheOpts() },
+  { t:'kv', sec:['キャッシュの量子化タイプ','Cache quantization types'], k:'cacheTypeV', ty:'select', f:'--cache-type-v', ja:'V キャッシュ', en:'V cache', opts:cacheOpts() },
+  { t:'kv', sec:['キャッシュの量子化タイプ','Cache quantization types'], k:'cacheReuse', ty:'range', f:'--cache-reuse', ja:'キャッシュ再利用', en:'Cache reuse', min:0, max:4096, step:1 },
+  { t:'kv', sec:['キャッシュの置き場所','Where the cache lives'], k:'kvOffload', ty:'check', f:'--kv-offload', ja:'KVキャッシュをGPUへオフロード', en:'Offload the KV cache to the GPU' },
+  { t:'kv', sec:['キャッシュの置き場所','Where the cache lives'], k:'kvUnified', ty:'check', f:'--kv-unified', ja:'統合KVキャッシュ', en:'Unified KV cache' },
+  { t:'kv', sec:['キャッシュの置き場所','Where the cache lives'], k:'swaFull', ty:'check', f:'--swa-full', ja:'SWA をフルサイズで確保', en:'Allocate SWA at full size' },
+  { t:'gpu', sec:['オフロード','Offload'], k:'gpuLayers', ty:'range', f:'--gpu-layers / -ngl', ja:'GPUレイヤー数', en:'GPU layers', min:0, max:999, step:1 },
+  { t:'gpu', sec:['オフロード','Offload'], k:'device', ty:'select', f:'--device', ja:'デバイス', en:'Device', opts:[{v:'none',ja:'なし（CPUのみ）',en:'None (CPU only)'},{v:'auto',ja:'自動',en:'Auto'},{v:'CUDA0',ja:'CUDA0 (NVIDIA)',en:'CUDA0 (NVIDIA)'},{v:'CUDA1',ja:'CUDA1 (NVIDIA)',en:'CUDA1 (NVIDIA)'},{v:'Vulkan0',ja:'Vulkan0 (AMD / Intel Arc)',en:'Vulkan0 (AMD / Intel Arc)'},{v:'Vulkan1',ja:'Vulkan1 (AMD / Intel Arc)',en:'Vulkan1 (AMD / Intel Arc)'},{v:'SYCL0',ja:'SYCL0 (Intel Arc / SYCL)',en:'SYCL0 (Intel Arc / SYCL)'}] },
+  { t:'gpu', sec:['オフロード','Offload'], k:'offloadKqv', ty:'check', f:'--offload-kqv', ja:'KQV をオフロード', en:'Offload KQV' },
+  { t:'gpu', sec:['分割と配置','Split and placement'], k:'splitMode', ty:'select', f:'--split-mode', ja:'分割モード', en:'Split mode', opts:[{v:'none',ja:'none（単一GPU）',en:'none (single GPU)'},{v:'layer',ja:'layer（層で分割）',en:'layer (split by layer)'},{v:'row',ja:'row（行で分割）',en:'row (split by row)'}] },
+  { t:'gpu', sec:['分割と配置','Split and placement'], k:'mainGpu', ty:'range', f:'--main-gpu', ja:'メインGPU', en:'Main GPU', min:0, max:7, step:1 },
+  { t:'gpu', sec:['分割と配置','Split and placement'], k:'tensorSplit', ty:'text', f:'--tensor-split', ja:'テンソル分割比', en:'Tensor split ratio' },
+  { t:'gpu', sec:['Flash Attention','Flash Attention'], k:'flashAttn', ty:'select', f:'--flash-attn / -fa', ja:'Flash Attention', en:'Flash Attention', opts:[{v:'auto',ja:'auto（自動・既定）',en:'auto (default)'},{v:'on',ja:'on（強制）',en:'on (forced)'},{v:'off',ja:'off（無効）',en:'off (disabled)'}] },
+  { t:'spec', sec:['投機的デコーディング','Speculative decoding'], k:'specType', ty:'select', f:'--spec-type', ja:'方式', en:'Method', opts:[{v:'none',ja:'なし（既定）',en:'None (default)'},{v:'draft-mtp',ja:'draft-mtp（MTPヘッド）',en:'draft-mtp (MTP head)'},{v:'draft-simple',ja:'draft-simple（ドラフトモデル）',en:'draft-simple (draft model)'},{v:'draft-eagle3',ja:'draft-eagle3',en:'draft-eagle3'},{v:'ngram-cache',ja:'ngram-cache',en:'ngram-cache'},{v:'ngram-simple',ja:'ngram-simple',en:'ngram-simple'}] },
+  { t:'spec', sec:['投機的デコーディング','Speculative decoding'], k:'specDraftNMax', ty:'range', f:'--spec-draft-n-max', ja:'ドラフト最大トークン数', en:'Draft max tokens', min:1, max:16, step:1 },
+  { t:'spec', sec:['投機的デコーディング','Speculative decoding'], k:'specDraftNMin', ty:'range', f:'--spec-draft-n-min', ja:'ドラフト最小トークン数', en:'Draft min tokens', min:0, max:10, step:1 },
+  { t:'spec', sec:['投機的デコーディング','Speculative decoding'], k:'specDraftPMin', ty:'range', f:'--spec-draft-p-min', ja:'ドラフト採用の最小確率', en:'Draft min acceptance probability', min:0, max:1, step:0.01 },
+  { t:'spec', sec:['投機的デコーディング','Speculative decoding'], k:'draftModelPath', ty:'text', f:'--model-draft / -md', ja:'ドラフトモデル', en:'Draft model' },
+  { t:'spec', sec:['LoRA','LoRA'], k:'loraPath', ty:'text', f:'--lora', ja:'LoRA ファイル', en:'LoRA file' },
+  { t:'spec', sec:['LoRA','LoRA'], k:'loraScale', ty:'range', f:'--lora-scale', ja:'LoRA スケール', en:'LoRA scale', min:0, max:2, step:0.05 }
+];
+
+function qq(p) { return '"' + String(p).replace(/"/g, '') + '"'; }
+function buildCommand(c) {
+  var p = ['llama-server.exe'];
+  p.push('-m', qq(c.modelPath || 'C:\\models\\model.gguf'));
+  if (String(c.alias).trim()) p.push('--alias', String(c.alias).trim());
+  p.push('--host', c.host || '127.0.0.1', '--port', String(c.port));
+  p.push('-c', String(c.ctxSize));
+  p.push('-t', String(c.threads), '--threads-batch', String(c.threadsBatch));
+  p.push('-np', String(c.parallel));
+  if (c.batchSize !== 2048) p.push('-b', String(c.batchSize));
+  if (c.ubatchSize !== 512) p.push('-ub', String(c.ubatchSize));
+  if (!c.contBatching) p.push('--no-cont-batching');
+  if (c.jinja) p.push('--jinja');
+  if (c.device !== 'none') p.push('--device', c.device);
+  if (c.gpuLayers > 0) {
+    p.push('-ngl', String(c.gpuLayers));
+    p.push('--split-mode', c.splitMode);
+    if (c.mainGpu > 0) p.push('--main-gpu', String(c.mainGpu));
+    if (String(c.tensorSplit).trim()) p.push('--tensor-split', String(c.tensorSplit).trim());
+    if (!c.offloadKqv) p.push('--no-offload-kqv');
+  }
+  if (c.flashAttn !== 'auto') p.push('--flash-attn', c.flashAttn);
+  if (c.mlock) p.push('--mlock');
+  if (!c.useMmap) p.push('--no-mmap');
+  if (c.numa !== 'none') p.push('--numa', c.numa);
+  if (c.cacheTypeK !== 'f16') p.push('--cache-type-k', c.cacheTypeK);
+  if (c.cacheTypeV !== 'f16') p.push('--cache-type-v', c.cacheTypeV);
+  if (c.cacheReuse > 0) p.push('--cache-reuse', String(c.cacheReuse));
+  if (c.kvOffload) { p.push('--kv-offload'); } else { p.push('--no-kv-offload'); }
+  if (c.kvUnified) p.push('--kv-unified');
+  if (c.swaFull) p.push('--swa-full');
+  p.push('--temp', String(c.temp), '--top-k', String(c.topK), '--top-p', String(c.topP), '--min-p', String(c.minP));
+  p.push('--repeat-penalty', String(c.repeatPenalty));
+  if (c.repeatLastN !== 64) p.push('--repeat-last-n', String(c.repeatLastN));
+  if (c.seed !== -1) p.push('--seed', String(c.seed));
+  if (c.nPredict !== -1) p.push('--n-predict', String(c.nPredict));
+  if (c.specType !== 'none') {
+    p.push('--spec-type', c.specType);
+    p.push('--spec-draft-n-max', String(c.specDraftNMax));
+    if (c.specDraftNMin > 0) p.push('--spec-draft-n-min', String(c.specDraftNMin));
+    p.push('--spec-draft-p-min', String(c.specDraftPMin));
+    if (String(c.draftModelPath).trim()) p.push('-md', qq(String(c.draftModelPath).trim()));
+  }
+  if (String(c.loraPath).trim()) {
+    p.push('--lora', qq(String(c.loraPath).trim()));
+    if (c.loraScale !== 1) p.push('--lora-scale', String(c.loraScale));
+  }
+  return p.join(' ');
+}
+
+function recommend(gpu) {
+  var v = gpu.vramGb;
+  var device = gpu.vendor === 'nvidia' ? 'CUDA0' : 'Vulkan0';
+  var patch = { gpuModel: gpu.id, device: device, gpuLayers: 999, splitMode: 'none', mainGpu: 0, flashAttn: 'on', offloadKqv: true, kvOffload: true };
+  var s = [L('GPUレイヤー：全層オフロード（-ngl 999）','GPU layers: full offload (-ngl 999)'), L('デバイス：','Device: ') + device, 'Flash Attention: on', L('KVキャッシュ：GPUへオフロード','KV cache: offloaded to GPU')];
+  if (v >= 32) { Object.assign(patch, { ctxSize:65536, cacheTypeK:'q8_0', cacheTypeV:'q8_0', batchSize:4096, ubatchSize:1024 }); s.push(L('コンテキスト長：65536','Context size: 65536'), L('KV量子化：K/V とも q8_0','KV quantization: q8_0 for both K and V')); }
+  else if (v >= 20) { Object.assign(patch, { ctxSize:32768, cacheTypeK:'q8_0', cacheTypeV:'q8_0' }); s.push(L('コンテキスト長：32768','Context size: 32768'), L('KV量子化：K/V とも q8_0','KV quantization: q8_0 for both K and V')); }
+  else if (v >= 16) { Object.assign(patch, { ctxSize:32768, cacheTypeK:'q8_0', cacheTypeV:'q8_0' }); s.push(L('コンテキスト長：32768','Context size: 32768'), L('KV量子化：K/V とも q8_0','KV quantization: q8_0 for both K and V')); }
+  else if (v >= 12) { Object.assign(patch, { ctxSize:16384, cacheTypeK:'q8_0', cacheTypeV:'q8_0' }); s.push(L('コンテキスト長：16384','Context size: 16384'), L('KV量子化：K/V とも q8_0','KV quantization: q8_0 for both K and V')); }
+  else if (v >= 10) { Object.assign(patch, { ctxSize:16384, cacheTypeK:'q8_0', cacheTypeV:'q4_0' }); s.push(L('コンテキスト長：16384','Context size: 16384'), L('KV量子化：K q8_0 / V q4_0（VRAM節約）','KV quantization: K q8_0 / V q4_0 (saves VRAM)')); }
+  else if (v >= 8) { Object.assign(patch, { ctxSize:8192, cacheTypeK:'q8_0', cacheTypeV:'q4_0' }); s.push(L('コンテキスト長：8192（VRAM節約）','Context size: 8192 (saves VRAM)'), L('KV量子化：K q8_0 / V q4_0（VRAM節約）','KV quantization: K q8_0 / V q4_0 (saves VRAM)')); }
+  else { Object.assign(patch, { ctxSize:4096, cacheTypeK:'q8_0', cacheTypeV:'q4_0', batchSize:1024, ubatchSize:256 }); s.push(L('コンテキスト長：4096（VRAM節約）','Context size: 4096 (saves VRAM)'), L('KV量子化：K q8_0 / V q4_0（VRAM節約）','KV quantization: K q8_0 / V q4_0 (saves VRAM)')); }
+  return { patch: patch, summary: s };
+}
+
+function fieldHtml(fd) {
+  var name = L(fd.ja, fd.en);
+  var id = 'f-' + fd.k;
+  if (fd.ty === 'range') {
+    return '<div class="field"><label class="lbl" for="' + id + '">' + esc(name) + '</label> <span class="flag">' + esc(fd.f) + '</span>' +
+      '<div class="slider-row"><span class="flag">' + fd.min + '</span><input type="range" id="' + id + '" data-k="' + fd.k + '" min="' + fd.min + '" max="' + fd.max + '" step="' + fd.step + '" value="' + cfg[fd.k] + '"><span class="flag">' + fd.max + '</span>' +
+      '<input type="number" data-k="' + fd.k + '" min="' + fd.min + '" max="' + fd.max + '" step="' + fd.step + '" value="' + cfg[fd.k] + '" aria-label="' + esc(name) + '"></div>' +
+      '<div class="cur">' + L('現在値：','Current: ') + '<b>' + cfg[fd.k] + '</b></div></div>';
+  }
+  if (fd.ty === 'check') {
+    return '<div class="field"><label class="check"><input type="checkbox" data-k="' + fd.k + '"' + (cfg[fd.k] ? ' checked' : '') + '> <span><b>' + esc(name) + '</b> <span class="flag">' + esc(fd.f) + '</span></span></label></div>';
+  }
+  if (fd.ty === 'select') {
+    var opts = fd.opts.map(function(o){ return '<option value="' + o.v + '"' + (cfg[fd.k] === o.v ? ' selected' : '') + '>' + esc(L(o.ja, o.en)) + '</option>'; }).join('');
+    return '<div class="field"><label class="lbl" for="' + id + '">' + esc(name) + '</label> <span class="flag">' + esc(fd.f) + '</span><select id="' + id + '" data-k="' + fd.k + '">' + opts + '</select></div>';
+  }
+  return '<div class="field"><label class="lbl" for="' + id + '">' + esc(name) + '</label> <span class="flag">' + esc(fd.f) + '</span><input type="text" id="' + id + '" data-k="' + fd.k + '" value="' + esc(cfg[fd.k]) + '"></div>';
+}
+
+function gpuPickerHtml() {
+  var groups = { nvidia:'NVIDIA', intel:'Intel', amd:'AMD' };
+  var html = '<section><h2>' + L('GPUモデルとオススメ設定','GPU model and recommended settings') + '</h2><div class="field"><label class="lbl" for="gpu-sel">' + L('GPUモデル','GPU model') + '</label><select id="gpu-sel"><option value="none">' + L('選択しない（CPUのみ／手動設定）','None (CPU only / manual settings)') + '</option>';
+  ['nvidia','intel','amd'].forEach(function(vendor){
+    html += '<optgroup label="' + groups[vendor] + '">';
+    CATALOG.filter(function(g){ return g.vendor === vendor; }).forEach(function(g){
+      html += '<option value="' + g.id + '"' + (cfg.gpuModel === g.id ? ' selected' : '') + '>' + esc(g.name) + ' (VRAM ' + g.vramGb + 'GB)</option>';
+    });
+    html += '</optgroup>';
+  });
+  html += '</select></div><div class="field"><button type="button" class="btn primary" id="btn-rec"' + (cfg.gpuModel === 'none' ? ' disabled' : '') + '>' + L('オススメ設定を反映','Apply recommended settings') + '</button></div>';
+  if (recommendSummary.length) {
+    html += '<div class="box"><b>' + L('反映したオススメ設定','Recommended settings applied') + '</b><ul style="margin:4px 0 0; padding-left:18px;">' + recommendSummary.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>';
+  }
+  html += '</section>';
+  return html;
+}
+
+function render() {
+  document.documentElement.lang = lang;
+  document.getElementById('title').textContent = L('llama.confg — llama-server.exe 設定','llama.confg — llama-server.exe settings') + ' ' + VERSION_LABEL;
+  document.getElementById('lang-ja').className = lang === 'ja' ? 'on' : '';
+  document.getElementById('lang-en').className = lang === 'en' ? 'on' : '';
+  document.getElementById('tabs').innerHTML = TABS.map(function(t){ return '<button type="button" data-tab="' + t.id + '" class="' + (tab === t.id ? 'on' : '') + '">' + esc(L(t.ja, t.en)) + '</button>'; }).join('');
+  var body = '';
+  if (tab === 'launch') {
+    var cmd = buildCommand(cfg);
+    var bat = ['@echo off','chcp 65001 >nul','cd /d %~dp0', cmd, 'pause'].join('\r\n');
+    var restartBat = ['@echo off','chcp 65001 >nul','cd /d %~dp0','echo [llama.confg] closing any running llama-server.exe...','taskkill /IM llama-server.exe /F 2>nul','timeout /t 2 /nobreak >nul','echo [llama.confg] starting llama-server with the new settings...', cmd, 'pause'].join('\r\n');
+    var stopBat = ['@echo off','chcp 65001 >nul','echo [llama.confg] stopping llama-server.exe...','taskkill /IM llama-server.exe /F','pause'].join('\r\n');
+    body = '<section><h2>' + L('起動コマンド（Windows）','Launch command (Windows)') + '</h2>' +
+      '<p style="font-size:14px; line-height:1.7;">' + L('下のコマンドをコマンドプロンプトまたは PowerShell に貼るか、.bat ファイルとして保存して使います。設定は llama-server.exe を再起動したときに反映されます。','Paste the command below into Command Prompt or PowerShell, or save it as a .bat file. Settings take effect when llama-server.exe is restarted.') + '</p>' +
+      '<pre class="cmd" id="cmd">' + esc(cmd) + '</pre>' +
+      '<div style="display:flex; flex-wrap:wrap; gap:8px;"><button type="button" class="btn" id="btn-copy">' + L('コマンドをコピー','Copy command') + '</button>' +
+      '<button type="button" class="btn" id="btn-bat">' + L('.bat をダウンロード','Download .bat') + '</button></div></section>' +
+      '<section><h2>' + L('最終ステップ：llamaを立ち上げますか？','Final step: start llama now?') + '</h2>' +
+      '<p class="box" style="border:2px solid var(--amber); font-weight:bold;">' + L('⚠ 稼働中は危ない：llama-server が動いている間は、設定を反映しないでください。稼働中のまま新しい設定で起動し直すと、二重起動やポート競合、VRAM不足で落ちることがあります。必ず一度閉じてから、反映してください。','⚠ Danger while running: do not apply settings while llama-server is running. Starting it again with new settings while it is still up can cause a double start, a port conflict, or a VRAM crash. Always close it first, then apply.') + '</p>' +
+      '<p style="font-size:14px; line-height:1.7;">' + L('llamaが稼働中の場合は「安全に再起動」を使ってください。稼働中の llama-server.exe を一度閉じてから、新しい設定で起動し直します（閉じる→起動が1回のダブルクリックで同時に行われます）。止まっている場合は、上の起動用 .bat でそのまま立ち上げられます。','If llama is running, use Safe restart: it closes the running llama-server.exe first, then starts it again with the new settings (close and start happen together in one double-click). If it is stopped, just start it with the .bat above.') + '</p>' +
+      '<div style="display:flex; flex-wrap:wrap; gap:8px;"><button type="button" class="btn primary" id="btn-restart">' + L('安全に再起動（閉じる→起動）.bat','Safe restart (close → start) .bat') + '</button>' +
+      '<button type="button" class="btn" id="btn-stop">' + L('停止だけの .bat','Stop-only .bat') + '</button></div></section>';
+    document.getElementById('body').innerHTML = body;
+    document.getElementById('btn-copy').addEventListener('click', function(){ if (navigator.clipboard) navigator.clipboard.writeText(cmd); setStatus(L('起動コマンドをコピーしました。','Copied the launch command.')); });
+    document.getElementById('btn-bat').addEventListener('click', function(){ download('llama-server-start.bat', bat, 'text/plain;charset=utf-8'); });
+    document.getElementById('btn-restart').addEventListener('click', function(){ download('llama-server-restart.bat', restartBat, 'text/plain;charset=utf-8'); setStatus(L('llama-server-restart.bat をダウンロードしました。llama-server.exe と同じフォルダに置いてダブルクリックすると、稼働中なら一度閉じてから新しい設定で起動し直します。','Downloaded llama-server-restart.bat. Put it in the same folder as llama-server.exe and double-click: if llama is running it closes it first, then starts it with the new settings.')); });
+    document.getElementById('btn-stop').addEventListener('click', function(){ download('llama-server-stop.bat', stopBat, 'text/plain;charset=utf-8'); setStatus(L('llama-server-stop.bat をダウンロードしました。ダブルクリックで llama-server.exe を終了します。','Downloaded llama-server-stop.bat. Double-click it to stop llama-server.exe.')); });
+  } else {
+    var lastSec = '';
+    FIELDS.filter(function(fd){ return fd.t === tab; }).forEach(function(fd){
+      var secName = L(fd.sec[0], fd.sec[1]);
+      if (secName !== lastSec) { if (lastSec) body += '</section>'; body += '<section><h2>' + esc(secName) + '</h2>'; lastSec = secName; }
+      body += fieldHtml(fd);
+    });
+    if (lastSec) body += '</section>';
+    if (tab === 'gpu') body = gpuPickerHtml() + body;
+    document.getElementById('body').innerHTML = body;
+    bindFields();
+    if (tab === 'gpu') {
+      document.getElementById('gpu-sel').addEventListener('change', function(e){ cfg.gpuModel = e.target.value; recommendSummary = []; render(); });
+      var rb = document.getElementById('btn-rec');
+      if (rb) rb.addEventListener('click', function(){
+        var gpu = null;
+        CATALOG.forEach(function(g){ if (g.id === cfg.gpuModel) gpu = g; });
+        if (!gpu) return;
+        var r = recommend(gpu);
+        Object.assign(cfg, r.patch);
+        recommendSummary = r.summary;
+        render();
+      });
+    }
+  }
+  document.getElementById('btn-reset').textContent = L('初期設定に戻す','Reset to defaults');
+  document.getElementById('btn-save').textContent = L('保存する','Save');
+  document.getElementById('btn-apply').textContent = L('適用','Apply');
+  document.getElementById('footnote').textContent = L('このツールは自己責任でご使用ください。単体版の設定は、このファイルを開いたブラウザ内に保存されます。実際の起動は自宅PC（Windows）上の llama-server.exe で行います。','Use this tool at your own risk. In this standalone version, settings are saved in the browser that opens this file. Actual launching happens with llama-server.exe on your home PC (Windows).');
+  updateStatus();
+  document.querySelectorAll('#tabs button').forEach(function(b){ b.addEventListener('click', function(){ tab = b.getAttribute('data-tab'); render(); }); });
+}
+
+function bindFields() {
+  document.querySelectorAll('#body [data-k]').forEach(function(el){
+    el.addEventListener('input', function(){
+      var k = el.getAttribute('data-k');
+      if (el.type === 'checkbox') cfg[k] = el.checked;
+      else if (el.type === 'range' || el.type === 'number') cfg[k] = Number(el.value);
+      else cfg[k] = el.value;
+      document.querySelectorAll('#body [data-k="' + k + '"]').forEach(function(other){ if (other !== el && other.type !== 'checkbox') other.value = el.value; });
+      var cur = el.closest('.field');
+      if (cur) { var b = cur.querySelector('.cur b'); if (b) b.textContent = el.value; }
+      updateStatus();
+    });
+  });
+}
+
+function updateStatus() {
+  var dirty = JSON.stringify(cfg) !== savedJson;
+  var el = document.getElementById('status');
+  el.innerHTML = dirty ? '<span class="dirty">' + L('● 未保存の変更があります — 保存して llama-server を再起動すると反映されます','● You have unsaved changes — save and restart llama-server to apply them') + '</span>' : L('● 保存済み — この設定は次回起動時（再起動時）に反映されます','● Saved — these settings apply at the next start (restart)');
+}
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+function save() {
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  savedJson = JSON.stringify(cfg);
+  updateStatus();
+}
+function download(name, text, type) {
+  var blob = new Blob([text], { type: type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+document.getElementById('lang-ja').addEventListener('click', function(){ lang = 'ja'; try { localStorage.setItem(LANG_KEY, 'ja'); } catch (e) {} render(); });
+document.getElementById('lang-en').addEventListener('click', function(){ lang = 'en'; try { localStorage.setItem(LANG_KEY, 'en'); } catch (e) {} render(); });
+document.getElementById('btn-reset').addEventListener('click', function(){ cfg = Object.assign({}, DEFAULTS); recommendSummary = []; render(); });
+document.getElementById('btn-save').addEventListener('click', function(){ save(); setStatus(L('保存しました。この設定は llama-server を再起動したときに反映されます。','Saved. These settings take effect when you restart llama-server.')); });
+document.getElementById('btn-apply').addEventListener('click', function(){
+  if (confirm(L('この設定で再設定しますか？\n現在の設定を保存します。設定が実際に効くのは llama-server を再起動したときです。','Reconfigure with these settings?\nThis saves the current settings. They actually take effect when llama-server is restarted.'))) {
+    save();
+    setStatus(L('再設定が完了しました。llama-server を再起動すると、この設定で起動します。','Reconfiguration complete. Restart llama-server to start with these settings.'));
+  }
+});
+render();
+</script>
+</body>
+</html>
