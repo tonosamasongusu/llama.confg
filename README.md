@@ -2,12 +2,17 @@
 
 llama.cpp の `llama-server` 用パラメータ設定ツール。FINAL FANTASY XI Config 風のウィンドウで、タブを切り替えながら設定し、起動コマンドを生成する。設定は保存でき、llama-server を再起動すると反映される。
 
-## ダウンロード
+## 使う（リンクを押すとそのまま動く）
 
-単体 HTML としてダウンロードして、ブラウザで開くだけで使える。設定は開いたブラウザ内に保存される。
+GitHub Pages で公開しているので、リンクを押すとブラウザでそのままツールが開く。設定は開いたブラウザ内に保存される。
 
-- **日本語ダウンロード (jv0.9)**：[llama-confg-jv0.9.html](https://github.com/tonosamasongusu/llama.confg/blob/main/llama-confg-jv0.9.html) — [直接ダウンロード (raw)](https://raw.githubusercontent.com/tonosamasongusu/llama.confg/main/llama-confg-jv0.9.html)
-- **英語ダウンロード (ev0.9)**：[llama-confg-ev0.9.html](https://github.com/tonosamasongusu/llama.confg/blob/main/llama-confg-ev0.9.html) — [直接ダウンロード (raw)](https://raw.githubusercontent.com/tonosamasongusu/llama.confg/main/llama-confg-ev0.9.html)
+- **日本語 (jv0.9)**：[llama-confg-jv0.9.html](https://tonosamasongusu.github.io/llama.confg/llama-confg-jv0.9.html)
+- **英語 (ev0.9)**：[llama-confg-ev0.9.html](https://tonosamasongusu.github.io/llama.confg/llama-confg-ev0.9.html)
+
+単体 HTML としてダウンロードして使うこともできる。
+
+- **日本語ダウンロード (jv0.9)**：[直接ダウンロード (raw)](https://raw.githubusercontent.com/tonosamasongusu/llama.confg/main/llama-confg-jv0.9.html)
+- **英語ダウンロード (ev0.9)**：[直接ダウンロード (raw)](https://raw.githubusercontent.com/tonosamasongusu/llama.confg/main/llama-confg-ev0.9.html)
 
 全体バージョンは **v0.9**。日本語版は **jv0.9**、英語版は **ev0.9**。ツール内の「日本語 / English」切り替えでも言語を変えられる。選んだ言語は端末に保存され、次回もその言語で開く。
 
